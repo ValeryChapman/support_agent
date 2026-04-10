@@ -23,13 +23,19 @@ class OllamaConfig(BaseSettings):
     embedding_model_vector_size: int = Field(
         1024, alias="OLLAMA_EMBEDDING_MODEL_VECTOR_SIZE"
     )
-    llm_name: str = Field("...", alias="OLLAMA_LARGE_LANGUAGE_MODEL_NAME")
+
+
+class RetrievalConfig(BaseSettings):
+    match_threshold_percent: float = Field(
+        50.0, alias="EMBEDDING_MATCH_THRESHOLD_PERCENT", ge=0, le=100
+    )
 
 
 class ServiceConfig(BaseSettings):
     postgres: PostgresConfig = PostgresConfig.model_validate({})
     telegram_bot_api: TelegramBotAPIConfig = TelegramBotAPIConfig.model_validate({})
     ollama: OllamaConfig = OllamaConfig.model_validate({})
+    retrieval: RetrievalConfig = RetrievalConfig.model_validate({})
 
 
 settings: ServiceConfig = ServiceConfig.model_validate({})

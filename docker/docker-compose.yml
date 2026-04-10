@@ -1,6 +1,7 @@
 services:
   postgres:
     hostname: ${POSTGRES_HOST}
+    restart: always
     build:
       context: ..
       dockerfile: docker/postgres/Dockerfile
@@ -19,6 +20,7 @@ services:
       retries: 5
 
   app:
+    restart: always
     build:
       context: ..
       dockerfile: docker/app/Dockerfile
@@ -39,7 +41,9 @@ services:
       OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT}
       OLLAMA_EMBEDDING_MODEL_NAME: ${OLLAMA_EMBEDDING_MODEL_NAME}
       OLLAMA_EMBEDDING_MODEL_VECTOR_SIZE: ${OLLAMA_EMBEDDING_MODEL_VECTOR_SIZE}
-      OLLAMA_LARGE_LANGUAGE_MODEL_NAME: ${OLLAMA_LARGE_LANGUAGE_MODEL_NAME}
+
+      ## RETRIEVAL
+      EMBEDDING_MATCH_THRESHOLD_PERCENT: ${EMBEDDING_MATCH_THRESHOLD_PERCENT}
     depends_on:
       postgres:
         condition: service_healthy

@@ -11,7 +11,11 @@ from aiogram.types import Message
 
 from app.infrastructure.ollama.client import init_ollama_async_client
 from app.infrastructure.postgres.session import init_postgres_session_factory
-from app.services.rag import generate_support_answer
+from app.models.questions import Question
+from app.repositories.vector_search_repository import (
+    get_most_similar_object_with_score,
+)
+from app.services.embeddings import get_text_embedding
 from app.settings import settings
 
 dp = Dispatcher()
@@ -61,7 +65,25 @@ async def question_handler(message: Message) -> None:
     waiting_task = asyncio.create_task(_animate_waiting(status_message))
 
     try:
-        response_text = await generate_support_answer(message.text)
+        question_embedding = await get_text_embedding(message.text)
+        best_match, similarity_percent = await get_most_similar_object_with_score(
+            model=Question,
+            reference_embedding=question_embedding,
+        )
+
+        if best_match is None:
+            response_text = (
+                "Не смог найти ответ в базе знаний. "
+                "Попробуйте переформулировать вопрос."
+            )
+        elif similarity_percent < settings.retrieval.match_threshold_percent:
+            response_text = (
+                "Не смогли уверенно ответить на вопрос по базе знаний. "
+                "Попробуйте уточнить формулировку."
+            )
+        else:
+            response_text = best_match.answer
+
         with suppress(Exception):
             await status_message.delete()
         await message.answer(html.quote(response_text))
