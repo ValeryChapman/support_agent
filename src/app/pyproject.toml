@@ -1,0 +1,22 @@
+[project]
+name = "app"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "pydantic (==2.12.5)",
+    "pydantic-settings (==2.13.1)",
+    "SQLAlchemy (==2.0.48)",
+    "psycopg2-binary (==2.9.11)",
+    "asyncpg (==0.31.0)",
+    "pgvector (==0.4.1)",
+    "alembic (==1.18.4)",
+    "aiogram (==3.26.0)",
+    "openai (==2.31.0)",
+]
+
+[tool.uv]
+package = false
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,45 @@
+services:
+  postgres:
+    hostname: ${POSTGRES_HOST}
+    build:
+      context: ..
+      dockerfile: docker/postgres/Dockerfile
+    ports:
+      - "${POSTGRES_PORT_EXTERNAL}:${POSTGRES_PORT_INTERNAL}"
+    volumes:
+      - "../data/postgres:/var/lib/postgresql/data"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/app/Dockerfile
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: [ "sh", "-c", "uv run --active --no-sync alembic -c alembic.ini upgrade head && uv run --active --no-sync python -m app.main" ]
+    environment:
+      ## POSTGRES
+      POSTGRES_URL_SYNC: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT_INTERNAL}/${POSTGRES_DB}?sslmode=disable
+      POSTGRES_URL_ASYNC: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT_INTERNAL}/${POSTGRES_DB}?ssl=disable
+
+      ## TELEGRAM BOT API
+      TELEGRAM_BOT_API_TOKEN: ${TELEGRAM_BOT_API_TOKEN}
+
+      ## OLLAMA
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT}
+      OLLAMA_EMBEDDING_MODEL_NAME: ${OLLAMA_EMBEDDING_MODEL_NAME}
+      OLLAMA_EMBEDDING_MODEL_VECTOR_SIZE: ${OLLAMA_EMBEDDING_MODEL_VECTOR_SIZE}
+      OLLAMA_LARGE_LANGUAGE_MODEL_NAME: ${OLLAMA_LARGE_LANGUAGE_MODEL_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
